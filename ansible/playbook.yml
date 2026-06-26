@@ -1,0 +1,40 @@
+---
+- name: SecureOps App Setup
+  hosts: localhost
+  connection: local
+  become: false
+
+  vars:
+    app_name: secureops-app
+    app_port: 5001
+    docker_image: secureops-app:v1
+
+  tasks:
+    - name: Check Docker is running
+      command: docker info
+      register: docker_info
+      changed_when: false
+
+    - name: Print Docker status
+      debug:
+        msg: "Docker is running successfully!"
+
+    - name: Check if container is already running
+      command: docker ps -q -f name={{ app_name }}
+      register: container_running
+      changed_when: false
+
+    - name: Print container status
+      debug:
+        msg: "Container {{ app_name }} status checked!"
+
+    - name: Verify app is responding
+      uri:
+        url: "http://localhost:{{ app_port }}/health"
+        method: GET
+        status_code: 200
+      register: health_check
+
+    - name: Print health check result
+      debug:
+        msg: "App is healthy! Status: {{ health_check.json.status }}"
